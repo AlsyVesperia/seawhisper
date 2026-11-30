@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16234f">
+  <title>听见这一刻</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --glass: rgba(235, 242, 255, 0.16);
+      --glass-border: rgba(255, 255, 255, 0.34);
+      --track: rgba(255, 255, 255, 0.24);
+      --light: #f7f9ff;
+      --glow: #b7d7ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      background:
+        linear-gradient(145deg, rgba(8, 17, 48, 0.58), rgba(74, 56, 126, 0.42)),
+        url("background.jpg") center / cover no-repeat,
+        linear-gradient(145deg, #101a42, #5068a8 52%, #8b79bd);
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(70px);
+      pointer-events: none;
+    }
+
+    body::before {
+      width: 250px;
+      height: 250px;
+      left: -90px;
+      top: -70px;
+      background: rgba(126, 185, 255, 0.3);
+    }
+
+    body::after {
+      width: 290px;
+      height: 290px;
+      right: -120px;
+      bottom: -110px;
+      background: rgba(193, 148, 255, 0.25);
+    }
+
+    .player {
+      width: min(390px, 100%);
+      display: grid;
+      grid-template-columns: 56px 1fr 38px;
+      align-items: center;
+      gap: 14px;
+      padding: 17px 18px;
+      border: 1px solid var(--glass-border);
+      border-radius: 28px;
+      background: var(--glass);
+      box-shadow: 0 24px 70px rgba(5, 11, 37, 0.34), inset 0 1px rgba(255, 255, 255, 0.2);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      backdrop-filter: blur(22px) saturate(140%);
+    }
+
+    .play {
+      width: 56px;
+      height: 56px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      color: #263a6f;
+      background: linear-gradient(145deg, #ffffff, #cfe5ff);
+      box-shadow: 0 8px 25px rgba(156, 205, 255, 0.34);
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .play:active { transform: scale(0.94); }
+    .play.playing { box-shadow: 0 0 0 7px rgba(193, 220, 255, 0.12), 0 8px 28px rgba(156, 205, 255, 0.42); }
+    .play svg { width: 23px; height: 23px; fill: currentColor; }
+
+    .progress-wrap { min-width: 0; }
+
+    .progress {
+      width: 100%;
+      height: 6px;
+      display: block;
+      margin: 0;
+      border-radius: 999px;
+      outline: none;
+      background: linear-gradient(to right, var(--light) 0%, var(--light) 0%, var(--track) 0%, var(--track) 100%);
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+
+    .progress::-webkit-slider-thumb {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50%;
+      background: var(--glow);
+      box-shadow: 0 0 14px rgba(184, 217, 255, 0.9);
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .progress::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50%;
+      background: var(--glow);
+      box-shadow: 0 0 14px rgba(184, 217, 255, 0.9);
+    }
+
+    .time {
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    @media (max-width: 380px) {
+      .player { grid-template-columns: 50px 1fr 34px; gap: 11px; padding: 15px; }
+      .play { width: 50px; height: 50px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="player" aria-label="8 秒音频播放器">
+    <button class="play" id="play" type="button" aria-label="播放">
+      <svg id="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 5.2v13.6c0 .7.8 1.1 1.4.7l10-6.8a.85.85 0 0 0 0-1.4l-10-6.8c-.6-.4-1.4 0-1.4.7Z"/>
+      </svg>
+    </button>
+
+    <div class="progress-wrap">
+      <input class="progress" id="progress" type="range" min="0" max="1000" value="0" aria-label="播放进度">
+    </div>
+
+    <span class="time" id="time">8″</span>
+    <audio id="audio" src="audio.mp3" preload="metadata"></audio>
+  </main>
+
+  <script>
+    const audio = document.querySelector('#audio');
+    const play = document.querySelector('#play');
+    const icon = document.querySelector('#icon');
+    const progress = document.querySelector('#progress');
+    const time = document.querySelector('#time');
+
+    const playPath = '<path d="M8 5.2v13.6c0 .7.8 1.1 1.4.7l10-6.8a.85.85 0 0 0 0-1.4l-10-6.8c-.6-.4-1.4 0-1.4.7Z"/>';
+    const pausePath = '<path d="M7 5h3.5v14H7V5Zm6.5 0H17v14h-3.5V5Z"/>';
+
+    function paint(percent) {
+      progress.style.background = `linear-gradient(to right, var(--light) 0%, var(--light) ${percent}%, var(--track) ${percent}%, var(--track) 100%)`;
+    }
+
+    function setPlaying(isPlaying) {
+      icon.innerHTML = isPlaying ? pausePath : playPath;
+      play.classList.toggle('playing', isPlaying);
+      play.setAttribute('aria-label', isPlaying ? '暂停' : '播放');
+    }
+
+    play.addEventListener('click', async () => {
+      if (audio.paused) {
+        try { await audio.play(); } catch (_) { setPlaying(false); }
+      } else {
+        audio.pause();
+      }
+    });
+
+    audio.addEventListener('play', () => setPlaying(true));
+    audio.addEventListener('pause', () => setPlaying(false));
+
+    audio.addEventListener('timeupdate', () => {
+      if (!Number.isFinite(audio.duration)) return;
+      const ratio = audio.currentTime / audio.duration;
+      progress.value = Math.round(ratio * 1000);
+      paint(ratio * 100);
+      time.textContent = `${Math.max(0, Math.ceil(audio.duration - audio.currentTime))}″`;
+    });
+
+    audio.addEventListener('loadedmetadata', () => {
+      time.textContent = `${Math.round(audio.duration)}″`;
+    });
+
+    audio.addEventListener('ended', () => {
+      audio.currentTime = 0;
+      progress.value = 0;
+      paint(0);
+      time.textContent = `${Math.round(audio.duration || 8)}″`;
+      setPlaying(false);
+    });
+
+    progress.addEventListener('input', () => {
+      if (!Number.isFinite(audio.duration)) return;
+      const ratio = Number(progress.value) / 1000;
+      audio.currentTime = ratio * audio.duration;
+      paint(ratio * 100);
+    });
+  </script>
+</body>
+</html>
