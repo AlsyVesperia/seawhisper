@@ -136,9 +136,55 @@
       .player { grid-template-columns: 50px 1fr 34px; gap: 11px; padding: 15px; }
       .play { width: 50px; height: 50px; }
     }
+    /* Keep the scene isolated so its controls and styles do not affect audio. */
+    body { background: #24263f; padding: 0; }
+    body::before, body::after { display: none; }
+    .seaside-background { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+    .player {
+      position: fixed;
+      z-index: 2;
+      left: 50%;
+      bottom: max(58px, calc(env(safe-area-inset-bottom) + 24px));
+      transform: translateX(-50%);
+      width: min(280px, calc(100% - 40px));
+      grid-template-columns: 40px 1fr 30px;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 22px;
+      background: rgba(30, 33, 48, .6);
+      border-color: rgba(244, 230, 205, .3);
+    }
+    .play { width: 40px; height: 40px; background: linear-gradient(145deg, #fff5df, #ded2bb); color: #454454; }
+    .play svg { width: 19px; height: 19px; }
+    .time { font-size: 12px; }
+    .player { --light: #fff5df; --track: rgba(255,255,255,.24); --glow: #e4d6ba; }
+    .player {
+      width: min(250px, calc(100% - 48px));
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      --light: rgba(248,240,225,.8);
+      --track: rgba(248,240,225,.2);
+      --glow: #eee5d5;
+    }
+    .play, .play.playing {
+      background: transparent;
+      color: rgba(248,240,225,.85);
+      box-shadow: none;
+      border: 1px solid rgba(248,240,225,.25);
+    }
+    .play svg { width: 16px; height: 16px; }
+    .progress { height: 2px; }
+    .progress::-webkit-slider-thumb { width: 8px; height: 8px; border: 0; box-shadow: none; }
+    .progress::-moz-range-thumb { width: 8px; height: 8px; border: 0; box-shadow: none; }
+    .time { color: rgba(248,240,225,.65); font-size: 10px; font-weight: 300; }
+    .play:focus-visible, .progress:focus-visible { outline: 1px solid #eee5d5; outline-offset: 5px; }
   </style>
 </head>
 <body>
+  <iframe class="seaside-background" src="seaside-cottage.html" title="可交互的海边小院" tabindex="-1"></iframe>
   <main class="player" aria-label="8 秒音频播放器">
     <button class="play" id="play" type="button" aria-label="播放">
       <svg id="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -150,7 +196,7 @@
       <input class="progress" id="progress" type="range" min="0" max="1000" value="0" aria-label="播放进度">
     </div>
 
-    <span class="time" id="time">8″</span>
+    <span class="time" id="time">00:08</span>
     <audio id="audio" src="audio.mp3" preload="metadata"></audio>
   </main>
 
@@ -160,6 +206,10 @@
     const icon = document.querySelector('#icon');
     const progress = document.querySelector('#progress');
     const time = document.querySelector('#time');
+    function formatTime(seconds) {
+      const n = Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : 0;
+      return `${Math.floor(n / 60).toString().padStart(2, '0')}:${(n % 60).toString().padStart(2, '0')}`;
+    }
 
     const playPath = '<path d="M8 5.2v13.6c0 .7.8 1.1 1.4.7l10-6.8a.85.85 0 0 0 0-1.4l-10-6.8c-.6-.4-1.4 0-1.4.7Z"/>';
     const pausePath = '<path d="M7 5h3.5v14H7V5Zm6.5 0H17v14h-3.5V5Z"/>';
@@ -190,18 +240,18 @@
       const ratio = audio.currentTime / audio.duration;
       progress.value = Math.round(ratio * 1000);
       paint(ratio * 100);
-      time.textContent = `${Math.max(0, Math.ceil(audio.duration - audio.currentTime))}″`;
+      time.textContent = formatTime(audio.duration - audio.currentTime);
     });
 
     audio.addEventListener('loadedmetadata', () => {
-      time.textContent = `${Math.round(audio.duration)}″`;
+      time.textContent = formatTime(audio.duration);
     });
 
     audio.addEventListener('ended', () => {
       audio.currentTime = 0;
       progress.value = 0;
       paint(0);
-      time.textContent = `${Math.round(audio.duration || 8)}″`;
+      time.textContent = formatTime(audio.duration || 8);
       setPlaying(false);
     });
 
