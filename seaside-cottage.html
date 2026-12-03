@@ -199,7 +199,7 @@ const renderer = new THREE.WebGLRenderer({
   alpha: false
 });
 const compactDevice = window.matchMedia('(pointer: coarse)').matches;
-const renderPixelRatio = Math.min(window.devicePixelRatio || 1, compactDevice ? 1 : 1.25);
+const renderPixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
 renderer.setPixelRatio(renderPixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
