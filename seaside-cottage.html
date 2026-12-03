@@ -192,19 +192,19 @@ const SUN_DIR = new THREE.Vector3(0.55, 0.155, -0.84).normalize();
 /* -------------------------------------------------------------------------- */
 
 const canvas = document.getElementById('scene');
+const compactDevice = window.matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: !compactDevice,
   powerPreference: 'high-performance',
   alpha: false
 });
-const compactDevice = window.matchMedia('(pointer: coarse)').matches;
-const renderPixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
+const renderPixelRatio = Math.min(window.devicePixelRatio || 1, compactDevice ? 1.0 : 1.25);
 renderer.setPixelRatio(renderPixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.11;
+renderer.toneMappingExposure = compactDevice ? 1.2 : 1.11;
 renderer.shadowMap.enabled = true;
 // The sun and shadow-casting scenery are static; reuse their shadow map.
 renderer.shadowMap.autoUpdate = false;
@@ -254,7 +254,7 @@ const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
   0.32, 0.72, 0.78
 );
-composer.addPass(bloomPass);
+if (!compactDevice) composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 
 /* -------------------------------------------------------------------------- */
@@ -4269,7 +4269,7 @@ function onResize() {
   renderer.setSize(w, h);
   composer.setPixelRatio(renderPixelRatio);
   composer.setSize(w, h);
-  bloomPass.setSize(w, h);
+  if (!compactDevice) bloomPass.setSize(w, h);
 }
 window.addEventListener('resize', onResize);
 
